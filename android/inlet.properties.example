@@ -1,0 +1,8 @@
+# Local QA switches for the gray shell. Git-ignored.
+# Copy to inlet.properties (next to this file) and fill in.
+
+inlet.probeLink=
+inlet.forceStatus=Non-organic
+inlet.forceParams=pid=Test Source&c=testsub_testsub2_testsub_testsub_testsub_testsub_testsub_testsub1&adset=testsub&af_adset=testsub3&af_c_id=testsub4&agency=Test Agency&af_sub1=testextra2&af_sub2=testextra3&af_sub3=testextra4&af_sub4=testextra5&af_sub5=testextra6&is_retargeting=true&deep_link_value=deep_link_test&deep_link_sub1=deep_test_sub1
+inlet.stickyVerdict=false
+inlet.forceInvite=false

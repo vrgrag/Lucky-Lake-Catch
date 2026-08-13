@@ -48,5 +48,11 @@ app.*.map.json
 /android/.gradle/
 android/local.properties
 android/key.properties
+android/inlet.properties
+android/app/google-services.json
+android/app/mapping.txt
 **/*.jks
 **/*.keystore
+
+# Throwaway layout renders used while positioning the inlet screens
+/_preview/

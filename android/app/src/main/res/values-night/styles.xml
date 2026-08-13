@@ -4,7 +4,7 @@
         <item name="android:fontFamily">@font/nunito_regular</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowFullscreen">true</item>
-        <item name="android:navigationBarColor">#05243D</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:colorAccent">#20CFE5</item>
