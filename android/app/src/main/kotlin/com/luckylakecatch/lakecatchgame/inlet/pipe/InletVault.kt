@@ -107,9 +107,9 @@ class InletVault(context: Context) {
     }
 
     fun armInviteCooldown() {
-        plain.edit()
-            .putLong(K_INVITE_UNTIL, nowSeconds() + InletMark.INVITE_COOLDOWN_SECONDS)
-            .apply()
+        // Calendar days, not wall-clock seconds — testers who jump the
+        // device date by N days must see the invite again on day N.
+        plain.edit().putLong(K_INVITE_UNTIL_DAY, epochDay() + InletMark.INVITE_COOLDOWN_DAYS).apply()
     }
 
     fun shouldOfferInvite(host: Activity): Boolean {
@@ -122,8 +122,12 @@ class InletVault(context: Context) {
             markPushBlockedByOs()
             return false
         }
-        val until = if (plain.contains(K_INVITE_UNTIL)) plain.getLong(K_INVITE_UNTIL, 0L) else 0L
-        return nowSeconds() >= until
+        val untilDay = if (plain.contains(K_INVITE_UNTIL_DAY)) {
+            plain.getLong(K_INVITE_UNTIL_DAY, 0L)
+        } else {
+            0L
+        }
+        return epochDay() >= untilDay
     }
 
     /**
@@ -145,17 +149,19 @@ class InletVault(context: Context) {
 
     private fun nowSeconds(): Long = System.currentTimeMillis() / 1000L
 
+    private fun epochDay(): Long = nowSeconds() / 86_400L
+
     private companion object {
-        const val PLAIN_FILE = "harbor_flags_v3"
-        const val SECRET_FILE = "harbor_sealed_v3"
-        const val K_MODE = "lane_pref"
-        const val K_CACHED_LINK = "keep_blob"
-        const val K_LINK_TTL = "keep_ttl"
-        const val K_PUSH_LINK = "held_blob"
-        const val K_PUSH_TOKEN = "ping_id"
-        const val K_INVITE_UNTIL = "nudge_after"
-        const val K_PUSH_ALLOWED = "ping_ok"
-        const val K_PUSH_BLOCKED_OS = "ping_blocked"
-        const val K_PUSH_OS_ASKED = "ping_asked"
+        const val PLAIN_FILE = "jetty_plain_v1"
+        const val SECRET_FILE = "jetty_seal_v1"
+        const val K_MODE = "dock_lane"
+        const val K_CACHED_LINK = "dock_blob"
+        const val K_LINK_TTL = "dock_ttl"
+        const val K_PUSH_LINK = "dock_held"
+        const val K_PUSH_TOKEN = "dock_ping"
+        const val K_INVITE_UNTIL_DAY = "dock_nudge_day"
+        const val K_PUSH_ALLOWED = "dock_ok"
+        const val K_PUSH_BLOCKED_OS = "dock_blocked"
+        const val K_PUSH_OS_ASKED = "dock_asked"
     }
 }

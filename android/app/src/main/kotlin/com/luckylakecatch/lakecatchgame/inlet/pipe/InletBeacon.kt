@@ -15,8 +15,8 @@ import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
 import com.luckylakecatch.lakecatchgame.BuildConfig
 import com.luckylakecatch.lakecatchgame.R
-import com.luckylakecatch.lakecatchgame.inlet.InletBoot
-import com.luckylakecatch.lakecatchgame.inlet.InletPortalActivity
+import com.luckylakecatch.lakecatchgame.inlet.JettyApp
+import com.luckylakecatch.lakecatchgame.inlet.JettyLaunchActivity
 import com.luckylakecatch.lakecatchgame.inlet.guard.InletUrlGate
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -27,13 +27,13 @@ import kotlin.coroutines.resume
 object InletBeacon {
 
     // [FINGERPRINT]
-    const val CHANNEL_ID = "reed_harbor_pings"
+    const val CHANNEL_ID = "jetty_lake_pings"
     private const val CHANNEL_NAME = "Lake alerts"
     private const val CHANNEL_DESC = "Catches, bonuses and important updates"
     private const val TAG = "InletBeacon"
 
-    const val EXTRA_URL = "harbor_url"
-    const val EXTRA_FROM_PUSH = "harbor_from_push"
+    const val EXTRA_URL = "jetty_url"
+    const val EXTRA_FROM_PUSH = "jetty_from_push"
 
     private val RAW_URL_KEYS = listOf("url", "link", "target_url")
 
@@ -77,7 +77,7 @@ object InletBeacon {
     }
 
     internal fun buildTapIntent(ctx: Context, url: String?): Intent =
-        Intent(ctx, InletPortalActivity::class.java).apply {
+        Intent(ctx, JettyLaunchActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(EXTRA_FROM_PUSH, true)
             if (!url.isNullOrEmpty()) putExtra(EXTRA_URL, url)
@@ -122,7 +122,7 @@ object InletBeacon {
 
     suspend fun relayFreshToken(ctx: Context, token: String) {
         if (token.isEmpty()) return
-        val app = ctx.applicationContext as? InletBoot ?: return
+        val app = ctx.applicationContext as? JettyApp ?: return
         val tracker = runCatching { app.tracker }.getOrNull() ?: return
         val body = tracker.collectBody(firstLaunch = false)
         val ask = InletAsk()

@@ -64,8 +64,8 @@ internal object CoveArtSize {
  * Buttons sit just under the baked caption, inside [start, end].
  */
 internal object CovePlaqueBand {
-    val InvitePortrait = 0.608f to 0.638f
-    val InviteLandscape = 0.688f to 0.745f
-    val OfflinePortrait = 0.615f to 0.642f
-    val OfflineLandscape = 0.685f to 0.745f
+    val InvitePortrait = 0.695f to 0.745f
+    val InviteLandscape = 0.742f to 0.800f
+    val OfflinePortrait = 0.702f to 0.748f
+    val OfflineLandscape = 0.740f to 0.800f
 }

@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.luckylakecatch.lakecatchgame.inlet.mark.InletMark
 import com.luckylakecatch.lakecatchgame.inlet.pane.CoveOfflinePane
 import com.luckylakecatch.lakecatchgame.inlet.pane.CoveShellTheme
+import com.luckylakecatch.lakecatchgame.inlet.pane.handoff
 import com.luckylakecatch.lakecatchgame.inlet.pane.hideSystemBars
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletBeacon
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletLink
@@ -21,13 +22,14 @@ import com.luckylakecatch.lakecatchgame.inlet.pipe.InletVault
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-class InletOfflineActivity : ComponentActivity() {
+class JettyLostActivity : ComponentActivity() {
 
     private lateinit var link: InletLink
     private var resumeUrl: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        overridePendingTransition(0, 0)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
@@ -81,19 +83,18 @@ class InletOfflineActivity : ComponentActivity() {
         }
         val saved = resumeUrl
         val next = if (!saved.isNullOrEmpty()) {
-            Intent(this, InletShellActivity::class.java)
-                .putExtra(InletShellActivity.EXTRA_TARGET_URL, saved)
+            Intent(this, JettyBrowseActivity::class.java)
+                .putExtra(JettyBrowseActivity.EXTRA_TARGET_URL, saved)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
         } else {
-            Intent(this, InletPortalActivity::class.java)
+            Intent(this, JettyLaunchActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        startActivity(next)
-        finish()
+        handoff(next)
         return true
     }
 
     companion object {
-        const val EXTRA_RESUME_URL = "harbor_resume_url"
+        const val EXTRA_RESUME_URL = "jetty_resume_url"
     }
 }

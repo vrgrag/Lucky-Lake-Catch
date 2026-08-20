@@ -10,7 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-class InletPushService : FirebaseMessagingService() {
+class JettyCloudService : FirebaseMessagingService() {
 
     private val bg = CoroutineScope(Dispatchers.IO + SupervisorJob())
 

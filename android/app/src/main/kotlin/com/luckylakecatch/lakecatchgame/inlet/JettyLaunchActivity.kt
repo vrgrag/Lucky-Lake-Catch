@@ -19,6 +19,7 @@ import com.luckylakecatch.lakecatchgame.inlet.kind.InletReply
 import com.luckylakecatch.lakecatchgame.inlet.mark.InletMark
 import com.luckylakecatch.lakecatchgame.inlet.pane.CoveLoadPane
 import com.luckylakecatch.lakecatchgame.inlet.pane.CoveShellTheme
+import com.luckylakecatch.lakecatchgame.inlet.pane.handoff
 import com.luckylakecatch.lakecatchgame.inlet.pane.hideSystemBars
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletAsk
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletBeacon
@@ -43,19 +44,20 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Native is persisted only when the endpoint answered AND attribution
  * was non-empty.
  */
-class InletPortalActivity : ComponentActivity() {
+class JettyLaunchActivity : ComponentActivity() {
 
     private lateinit var vault: InletVault
     private lateinit var link: InletLink
     private lateinit var gate: InletAsk
 
     private val tracker: InletTrack
-        get() = (application as InletBoot).tracker
+        get() = (application as JettyApp).tracker
 
     private var progress by mutableFloatStateOf(0.05f)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        overridePendingTransition(0, 0)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
@@ -75,8 +77,7 @@ class InletPortalActivity : ComponentActivity() {
 
         if (mode == InletMode.Pending && pushUrl == null && !link.hasAnyAdapter()) {
             info("first run with no link, offline first frame")
-            startActivity(Intent(this, InletOfflineActivity::class.java))
-            finish()
+            handoff(Intent(this, JettyLostActivity::class.java))
             return
         }
 
@@ -170,14 +171,13 @@ class InletPortalActivity : ComponentActivity() {
         } else {
             null
         }
-        startActivity(
-            Intent(this, InletOfflineActivity::class.java).apply {
+        handoff(
+            Intent(this, JettyLostActivity::class.java).apply {
                 if (!resume.isNullOrEmpty()) {
-                    putExtra(InletOfflineActivity.EXTRA_RESUME_URL, resume)
+                    putExtra(JettyLostActivity.EXTRA_RESUME_URL, resume)
                 }
             },
         )
-        finish()
         return false
     }
 
@@ -238,8 +238,7 @@ class InletPortalActivity : ComponentActivity() {
                 openShell(cached)
             }
             else -> {
-                startActivity(Intent(this, InletOfflineActivity::class.java))
-                finish()
+                handoff(Intent(this, JettyLostActivity::class.java))
             }
         }
     }
@@ -269,22 +268,20 @@ class InletPortalActivity : ComponentActivity() {
             vault.shouldOfferInvite(this)
 
         val next = if (offerInvite) {
-            Intent(this, InletInviteActivity::class.java)
-                .putExtra(InletInviteActivity.EXTRA_TARGET_URL, target)
+            Intent(this, JettyOptInActivity::class.java)
+                .putExtra(JettyOptInActivity.EXTRA_TARGET_URL, target)
         } else {
-            Intent(this, InletShellActivity::class.java)
-                .putExtra(InletShellActivity.EXTRA_TARGET_URL, target)
+            Intent(this, JettyBrowseActivity::class.java)
+                .putExtra(JettyBrowseActivity.EXTRA_TARGET_URL, target)
         }
-        startActivity(next.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
-        finish()
+        handoff(next.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
     }
 
     private fun openGame() {
-        startActivity(
+        handoff(
             Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK),
         )
-        finish()
     }
 
     private fun info(message: String) {
@@ -292,6 +289,6 @@ class InletPortalActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val TAG = "InletPortal"
+        const val TAG = "JettyLaunch"
     }
 }

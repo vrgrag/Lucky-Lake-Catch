@@ -11,10 +11,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import com.luckylakecatch.lakecatchgame.inlet.pane.CoveInvitePane
 import com.luckylakecatch.lakecatchgame.inlet.pane.CoveShellTheme
+import com.luckylakecatch.lakecatchgame.inlet.pane.handoff
 import com.luckylakecatch.lakecatchgame.inlet.pane.hideSystemBars
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletVault
 
-class InletInviteActivity : ComponentActivity() {
+class JettyOptInActivity : ComponentActivity() {
 
     private lateinit var vault: InletVault
     private var targetUrl: String? = null
@@ -28,6 +29,7 @@ class InletInviteActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        overridePendingTransition(0, 0)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         hideSystemBars()
 
@@ -78,15 +80,14 @@ class InletInviteActivity : ComponentActivity() {
     }
 
     private fun proceed() {
-        startActivity(
-            Intent(this, InletShellActivity::class.java)
-                .putExtra(InletShellActivity.EXTRA_TARGET_URL, targetUrl)
+        handoff(
+            Intent(this, JettyBrowseActivity::class.java)
+                .putExtra(JettyBrowseActivity.EXTRA_TARGET_URL, targetUrl)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
         )
-        finish()
     }
 
     companion object {
-        const val EXTRA_TARGET_URL = "harbor_invite_target"
+        const val EXTRA_TARGET_URL = "jetty_invite_target"
     }
 }

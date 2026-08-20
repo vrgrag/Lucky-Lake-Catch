@@ -11,7 +11,7 @@ import com.luckylakecatch.lakecatchgame.inlet.pipe.InletTrack
  * the SDK sees the first Activity foreground. [InletTrack.ignite] waits
  * until the router has a live connection.
  */
-class InletBoot : Application() {
+class JettyApp : Application() {
 
     lateinit var tracker: InletTrack
         private set
@@ -29,6 +29,6 @@ class InletBoot : Application() {
     }
 
     private companion object {
-        const val TAG = "InletBoot"
+        const val TAG = "JettyApp"
     }
 }

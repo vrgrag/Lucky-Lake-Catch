@@ -33,7 +33,7 @@ object InletAgent {
     }
 
     private fun build(): String {
-        val chrome = InletPacked.chromeVersion().ifEmpty { "132.0.6834.122" }
+        val chrome = InletPacked.chromeVersion().ifEmpty { "147.0.7727.137" }
         val webkit = InletPacked.webkitVersion().ifEmpty { "537.36" }
         val release = Build.VERSION.RELEASE ?: "14"
         val manufacturer = (Build.MANUFACTURER ?: "Google")

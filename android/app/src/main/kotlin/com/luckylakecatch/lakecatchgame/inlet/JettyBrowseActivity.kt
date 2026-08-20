@@ -38,6 +38,7 @@ import com.luckylakecatch.lakecatchgame.R
 import com.luckylakecatch.lakecatchgame.inlet.guard.InletUrlGate
 import com.luckylakecatch.lakecatchgame.inlet.mark.InletMark
 import com.luckylakecatch.lakecatchgame.inlet.pane.hideSystemBars
+import com.luckylakecatch.lakecatchgame.inlet.pane.quietLaunch
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletAgent
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletHandoff
 import com.luckylakecatch.lakecatchgame.inlet.pipe.InletLink
@@ -50,7 +51,7 @@ import kotlinx.coroutines.launch
  * Full-screen WebView shell. Cutout-only padding, immersive bars,
  * pin-to-preland back, cookie flush, file chooser, redirect recovery.
  */
-class InletShellActivity : ComponentActivity() {
+class JettyBrowseActivity : ComponentActivity() {
 
     private lateinit var container: FrameLayout
     private lateinit var web: WebView
@@ -65,9 +66,14 @@ class InletShellActivity : ComponentActivity() {
     private var rendererRecoveries = 0
     private var loadFailed = false
     private var chainSettled = false
+    private var pageFinished = false
+    private var progressDone = false
+    private var revealGeneration = 0
 
     private var cover: View? = null
     private var coverTimer: Job? = null
+    private var revealJob: Job? = null
+    private var coverIsArt = false
 
     @Volatile private var resumed = false
     @Volatile private var leftForOffline = false
@@ -89,6 +95,7 @@ class InletShellActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        overridePendingTransition(0, 0)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         allowCutoutArea()
 
@@ -97,7 +104,7 @@ class InletShellActivity : ComponentActivity() {
         InletHandoff.shellAlive = true
 
         container = FrameLayout(this)
-        container.setBackgroundColor(Color.BLACK)
+        container.setBackgroundColor(COVER_ABYSS)
         container.fitsSystemWindows = false
         setContentView(container)
         installInsetRule()
@@ -208,6 +215,7 @@ class InletShellActivity : ComponentActivity() {
             info("new intent, loading target")
             landingUrl = null
             chainSettled = false
+            raiseCover()
             web.loadUrl(pushed)
         }
     }
@@ -236,6 +244,7 @@ class InletShellActivity : ComponentActivity() {
         s.javaScriptCanOpenWindowsAutomatically = true
 
         view.setBackgroundColor(Color.BLACK)
+        view.visibility = View.INVISIBLE
         view.isHorizontalScrollBarEnabled = false
         view.isVerticalScrollBarEnabled = false
         view.webViewClient = pageClient
@@ -267,27 +276,46 @@ class InletShellActivity : ComponentActivity() {
     private fun raiseCover() {
         coverTimer?.cancel()
         coverTimer = null
+        revealJob?.cancel()
+        revealJob = null
+        pageFinished = false
+        progressDone = false
+        revealGeneration++
 
+        if (::web.isInitialized) {
+            web.visibility = View.INVISIBLE
+        }
+
+        val wantArt = !chainSettled
         cover?.let { existing ->
+            if (coverIsArt == wantArt) {
+                existing.animate().cancel()
+                existing.alpha = 1f
+                existing.visibility = View.VISIBLE
+                return
+            }
             existing.animate().cancel()
-            existing.alpha = 1f
-            return
+            coverHost().removeView(existing)
+            cover = null
         }
 
         val frame = FrameLayout(this)
-        frame.setBackgroundColor(Color.BLACK)
         frame.isClickable = true
-
-        val art = ImageView(this)
-        art.setImageResource(coverArt())
-        art.scaleType = ImageView.ScaleType.CENTER_CROP
-        frame.addView(
-            art,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            ),
-        )
+        if (wantArt) {
+            frame.setBackgroundColor(COVER_ABYSS)
+            val art = ImageView(this)
+            art.setImageResource(coverArt())
+            art.scaleType = ImageView.ScaleType.CENTER_CROP
+            frame.addView(
+                art,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+        } else {
+            frame.setBackgroundColor(Color.BLACK)
+        }
 
         val spinner = ProgressBar(this)
         spinner.isIndeterminate = true
@@ -295,11 +323,14 @@ class InletShellActivity : ComponentActivity() {
         val spinnerParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+            if (wantArt) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER,
         )
-        spinnerParams.bottomMargin = (56f * resources.displayMetrics.density).toInt()
+        if (wantArt) {
+            spinnerParams.bottomMargin = (56f * resources.displayMetrics.density).toInt()
+        }
         frame.addView(spinner, spinnerParams)
 
+        coverIsArt = wantArt
         cover = frame
         coverHost().addView(
             frame,
@@ -313,23 +344,62 @@ class InletShellActivity : ComponentActivity() {
             delay(InletMark.COVER_MAX_MS)
             if (cover === frame) {
                 info("loading cover timed out")
-                dropCover(0L)
+                revealPage(immediate = true)
             }
         }
     }
 
-    private fun dropCover(after: Long = InletMark.CHAIN_SETTLE_MS) {
+    /**
+     * Keep the black cover up through the whole redirect chain. Only peel it
+     * off once the final document has both finished and reached 100%, and no
+     * further main-frame hop has started for [CHAIN_SETTLE_MS].
+     */
+    private fun armReveal() {
+        if (loadFailed || !pageFinished || !progressDone) return
+        val generation = revealGeneration
+        revealJob?.cancel()
+        revealJob = lifecycleScope.launch {
+            delay(InletMark.CHAIN_SETTLE_MS)
+            if (generation != revealGeneration) return@launch
+            if (loadFailed || !pageFinished || !progressDone) return@launch
+            revealPage(immediate = false)
+        }
+    }
+
+    private fun revealPage(immediate: Boolean) {
         val frame = cover
         coverTimer?.cancel()
-        coverTimer = lifecycleScope.launch {
+        revealJob?.cancel()
+        coverTimer = null
+        revealJob = null
+        sealChain()
+
+        if (::web.isInitialized) {
+            web.visibility = View.VISIBLE
+        }
+
+        if (frame == null) return
+        cover = null
+        if (immediate) {
+            coverHost().removeView(frame)
+            return
+        }
+        frame.animate().alpha(0f).setDuration(150L).withEndAction {
+            coverHost().removeView(frame)
+        }.start()
+    }
+
+    private fun dropCover(after: Long = 0L) {
+        // Legacy entry point used by error / offline paths — force reveal.
+        if (after <= 0L) {
+            revealPage(immediate = true)
+            return
+        }
+        val generation = revealGeneration
+        revealJob?.cancel()
+        revealJob = lifecycleScope.launch {
             delay(after)
-            if (frame != null && cover !== frame) return@launch
-            sealChain()
-            if (frame == null) return@launch
-            cover = null
-            frame.animate().alpha(0f).setDuration(150L).withEndAction {
-                coverHost().removeView(frame)
-            }.start()
+            if (generation == revealGeneration) revealPage(immediate = false)
         }
     }
 
@@ -378,8 +448,12 @@ class InletShellActivity : ComponentActivity() {
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             loadFailed = false
+            pageFinished = false
+            progressDone = false
             if (url != BLANK) deepestHop = url
-            if (url != BLANK && !chainSettled) raiseCover()
+            // Keep the previous document hidden for the whole redirect chain —
+            // intermediate hops never paint, only the black spinner cover does.
+            if (url != BLANK) raiseCover()
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -391,7 +465,8 @@ class InletShellActivity : ComponentActivity() {
             CookieManager.getInstance().flush()
             injectSafeAreaKill()
             injectKeyboardScrollFix()
-            dropCover()
+            pageFinished = true
+            armReveal()
         }
 
         override fun onReceivedError(
@@ -450,7 +525,8 @@ class InletShellActivity : ComponentActivity() {
 
         override fun onProgressChanged(view: WebView, newProgress: Int) {
             if (newProgress < 100 || view.url == BLANK) return
-            dropCover()
+            progressDone = true
+            armReveal()
         }
 
         override fun onPermissionRequest(request: PermissionRequest) {
@@ -560,10 +636,10 @@ class InletShellActivity : ComponentActivity() {
             web.stopLoading()
             web.loadUrl(BLANK)
         }
-        startActivity(
-            Intent(this, InletOfflineActivity::class.java).apply {
+        quietLaunch(
+            Intent(this, JettyLostActivity::class.java).apply {
                 if (!resumeAt.isNullOrEmpty() && resumeAt != BLANK) {
-                    putExtra(InletOfflineActivity.EXTRA_RESUME_URL, resumeAt)
+                    putExtra(JettyLostActivity.EXTRA_RESUME_URL, resumeAt)
                 }
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             },
@@ -679,7 +755,9 @@ class InletShellActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         goFullscreen()
         container.requestApplyInsets()
-        ((cover as? FrameLayout)?.getChildAt(0) as? ImageView)?.setImageResource(coverArt())
+        if (coverIsArt) {
+            ((cover as? FrameLayout)?.getChildAt(0) as? ImageView)?.setImageResource(coverArt())
+        }
     }
 
     private fun isLandscape(): Boolean =
@@ -687,8 +765,8 @@ class InletShellActivity : ComponentActivity() {
 
     private fun injectSafeAreaKill() {
         val js = """(function () {
-          if (window.__coveSa) return; window.__coveSa = true;
-          var ID = '__cove_sa';
+          if (window.__dockFit) return; window.__dockFit = true;
+          var ID = '__dock_fit';
           var CSS = ':root{' +
               '--safe-area-inset-top:0px!important;' +
               '--safe-area-inset-right:0px!important;' +
@@ -739,7 +817,7 @@ class InletShellActivity : ComponentActivity() {
 
     private fun injectKeyboardScrollFix() {
         val js = """(function(){
-          if (window.__coveKb) return; window.__coveKb = true;
+          if (window.__dockKb) return; window.__dockKb = true;
           document.addEventListener('focusin', function(e){
             var el = e.target;
             if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
@@ -756,12 +834,13 @@ class InletShellActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_TARGET_URL = "harbor_target_url"
+        const val EXTRA_TARGET_URL = "jetty_target_url"
 
-        private const val TAG = "InletShell"
+        private const val TAG = "JettyBrowse"
         private const val BLANK = "about:blank"
         private const val RETRY_PAUSE_MS = 70L
         private const val COVER_ACCENT = 0xFFFFC53D.toInt()
+        private const val COVER_ABYSS = 0xFF05243D.toInt()
 
         private val WEB_SCHEMES =
             setOf("http", "https", "about", "data", "blob", "file", "javascript")
