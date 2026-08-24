@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun MainMenuScreen(store: GameStore, onOpen: (GameScreen) -> Unit) {
+    var showDaily by remember { mutableStateOf(false) }
     val tiles = listOf(
         MenuTile("Island Base", R.drawable.island_base, Icons.Rounded.Anchor, GameScreen.BASE),
         MenuTile("Boatyard", R.drawable.boat_small, Icons.Rounded.DirectionsBoat, GameScreen.BOAT),
@@ -88,6 +89,29 @@ fun MainMenuScreen(store: GameStore, onOpen: (GameScreen) -> Unit) {
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(14.dp))
+                    if (store.dailyRewardAvailable) {
+                        GamePanel(
+                            Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                                .clickable { SoundFx.click(); showDaily = true },
+                            accent = OceanColors.Gold.copy(.6f),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AssetImage(R.drawable.chest, Modifier.size(46.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("Daily reward ready!", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        "Day ${store.nextDailyDay} of ${GameData.dailyRewards.size} — tap to claim",
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                }
+                                Text(
+                                    "CLAIM",
+                                    style = MaterialTheme.typography.labelLarge.copy(color = OceanColors.Gold),
+                                )
+                            }
+                        }
+                    }
                     if (store.hullDamage > 0) {
                         GamePanel(
                             Modifier.fillMaxWidth().padding(bottom = 10.dp),
@@ -140,6 +164,9 @@ fun MainMenuScreen(store: GameStore, onOpen: (GameScreen) -> Unit) {
                     }
                     Spacer(Modifier.height(20.dp))
                 }
+            }
+            if (showDaily) {
+                DailyRewardDialog(store) { showDaily = false }
             }
         }
     }
@@ -337,5 +364,84 @@ fun PrepScreen(store: GameStore, zone: Zone, onBack: () -> Unit, onStart: () -> 
                 onClick = onStart,
             )
         }
+    }
+}
+
+@Composable
+private fun DailyRewardDialog(store: GameStore, onClose: () -> Unit) {
+    var claimed by remember { mutableStateOf<DailyReward?>(null) }
+    val day = store.nextDailyDay
+    val today = GameData.dailyRewards[(day - 1).coerceIn(0, GameData.dailyRewards.lastIndex)]
+    Box(Modifier.fillMaxSize().background(Color(0xEE021B2E)), contentAlignment = Alignment.Center) {
+        GamePanel(Modifier.fillMaxWidth().padding(22.dp), accent = OceanColors.Gold.copy(.6f)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("DAILY REWARD", style = MaterialTheme.typography.headlineLarge)
+                Text(
+                    "Sail back every day to grow your streak.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    GameData.dailyRewards.forEach { reward ->
+                        DailyRewardSlot(
+                            day = reward.day,
+                            current = reward.day == day && claimed == null,
+                            done = reward.day < day || claimed != null && reward.day == day,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                if (claimed == null) {
+                    Text(
+                        "Day $day reward",
+                        style = MaterialTheme.typography.titleMedium.copy(color = OceanColors.Gold),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    CostLine(coins = today.coins, pearls = today.pearls, materials = today.materials)
+                    Spacer(Modifier.height(14.dp))
+                    GameButton("CLAIM", Modifier.fillMaxWidth(), gold = true) {
+                        claimed = store.claimDailyReward()
+                        SoundFx.play(R.raw.treasure_chest_open)
+                    }
+                } else {
+                    Text(
+                        "Reward collected!",
+                        style = MaterialTheme.typography.titleMedium.copy(color = OceanColors.Leaf),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    GameButton("NICE", Modifier.fillMaxWidth(), onClick = onClose)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyRewardSlot(day: Int, current: Boolean, done: Boolean) {
+    Box(
+        Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                when {
+                    current -> OceanColors.Gold.copy(.3f)
+                    done -> OceanColors.Leaf.copy(.22f)
+                    else -> Color.White.copy(.08f)
+                },
+            )
+            .border(
+                1.dp,
+                if (current) OceanColors.Gold else Color.White.copy(.2f),
+                RoundedCornerShape(10.dp),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "$day",
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = if (done) OceanColors.Leaf else OceanColors.Foam,
+            ),
+        )
     }
 }

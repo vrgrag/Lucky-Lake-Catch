@@ -3,6 +3,7 @@ package com.luckylakecatch.lakecatchgame
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +34,10 @@ class GameStore(context: Context) {
     var bestDistance by mutableIntStateOf(prefs.getInt("bestDistance", 0))
         private set
     var chests by mutableIntStateOf(prefs.getInt("chests", 0))
+        private set
+    var lastDailyClaim by mutableLongStateOf(prefs.getLong("lastDailyClaim", -1L))
+        private set
+    var dailyStreak by mutableIntStateOf(prefs.getInt("dailyStreak", 0))
         private set
 
     val unlockedZones = mutableStateMapOf<String, Boolean>()
@@ -87,6 +92,14 @@ class GameStore(context: Context) {
         get() = GameData.gear[GearSlot.ROD]!![gearLevels[GearSlot.ROD] ?: 0].bonus
 
     val discovered: Int get() = caught.size
+
+    /** Coarse day counter (UTC based) — good enough for a login-streak, no calendar edge cases. */
+    private val todayIndex: Long get() = System.currentTimeMillis() / 86_400_000L
+
+    val dailyRewardAvailable: Boolean get() = lastDailyClaim != todayIndex
+
+    val nextDailyDay: Int
+        get() = if (lastDailyClaim == todayIndex - 1) (dailyStreak % GameData.dailyRewards.size) + 1 else 1
 
     fun canSpend(c: Int = 0, p: Int = 0, m: Int = 0, a: Int = 0) =
         coins >= c && pearls >= p && materials >= m && artifacts >= a
@@ -187,6 +200,19 @@ class GameStore(context: Context) {
         save()
     }
 
+    fun claimDailyReward(): DailyReward? {
+        if (!dailyRewardAvailable) return null
+        val day = nextDailyDay
+        val reward = GameData.dailyRewards[(day - 1).coerceIn(0, GameData.dailyRewards.lastIndex)]
+        coins += reward.coins
+        pearls += reward.pearls
+        materials += reward.materials
+        dailyStreak = day
+        lastDailyClaim = todayIndex
+        save()
+        return reward
+    }
+
     fun updateSettings(sound: Boolean? = null, music: Boolean? = null, vibration: Boolean? = null, graphics: Int? = null) {
         sound?.let { soundEnabled = it }
         music?.let { musicEnabled = it }
@@ -213,6 +239,8 @@ class GameStore(context: Context) {
             .putInt("expeditions", expeditions)
             .putInt("bestDistance", bestDistance)
             .putInt("chests", chests)
+            .putLong("lastDailyClaim", lastDailyClaim)
+            .putInt("dailyStreak", dailyStreak)
             .putStringSet("zones", unlockedZones.filterValues { it }.keys)
             .putString("caught", catches.toString())
             .also { editor ->
