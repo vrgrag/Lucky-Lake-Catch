@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12 (API 31) splash-screen overrides for GameTheme.
+
+  The OS reads windowSplashScreen* from the activity theme before the first
+  frame. windowSplashScreenAnimatedIcon MUST be an AdaptiveIconDrawable —
+  a flat PNG is ignored and the OS falls back to @mipmap/ic_launcher.
+-->
+<resources>
+    <style name="GameTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/nunito_regular</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:navigationBarColor">@color/ox_abyss</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/ox_hook</item>
+        <item name="android:windowBackground">@color/launch_bg</item>
+
+        <item name="android:windowSplashScreenBackground">@color/launch_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="android:windowSplashScreenBrandingImage">@null</item>
+    </style>
+</resources>

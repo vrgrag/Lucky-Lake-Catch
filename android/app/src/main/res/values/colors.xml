@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ox_abyss">#05243D</color>
+    <color name="ox_hook">#20CFE5</color>
+    <!-- Dark tone sampled from icon2 corners so circle / squircle / teardrop
+         masks blend into the plate instead of showing a bright ring. -->
+    <color name="launch_bg">#231801</color>
+    <color name="ic_launcher_background">#231801</color>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ splash icon (windowSplashScreenAnimatedIcon).
+
+  API 31 accepts ONLY AdaptiveIconDrawable here. A flat PNG is silently
+  rejected and the OS falls back to the launcher icon, which then looks
+  clipped under its own circular mask.
+
+  Identical to mipmap-anydpi-v26/ic_launcher.xml so the splash icon matches
+  the home-screen icon exactly. anydpi-v26 keeps density buckets from
+  overriding this with a raster.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/launch_bg" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_fg"
+            android:inset="14%" />
+    </foreground>
+</adaptive-icon>

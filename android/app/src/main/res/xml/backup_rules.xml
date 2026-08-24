@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="sharedpref" path="ox_tide_plain.xml" />
+    <exclude domain="sharedpref" path="ox_tide_seal.xml" />
+</full-backup-content>

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "821088431373",
+    "project_id": "lucky-lake-catch",
+    "storage_bucket": "lucky-lake-catch.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:821088431373:android:2021a9eb7b9df479ac9444",
+        "android_client_info": {
+          "package_name": "com.luckylakecatch.lakecatchgame"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDp9MdR8dxIhaBwYXc1GX__bZuuwZHaNuY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

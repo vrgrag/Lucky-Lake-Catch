@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adaptive launcher icon (API 26+).
+
+  background = @color/launch_bg — dark plate matching icon2 corners so every
+               mask (circle, squircle, teardrop) has seamless edges.
+  foreground = icon2 inset 14% — art occupies ~72% of the 108dp layer and
+               stays inside the 66dp safe zone. Raise to 17–19% if a mask
+               still clips; lower to 10–12% if the icon looks too small.
+
+  Do not let flutter_launcher_icons rewrite this file: its default puts
+  icon2 edge-to-edge in the foreground and the circular mask eats the corners.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/launch_bg" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_fg"
+            android:inset="14%" />
+    </foreground>
+</adaptive-icon>

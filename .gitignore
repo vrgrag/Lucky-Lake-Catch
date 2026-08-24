@@ -48,5 +48,8 @@ app.*.map.json
 /android/.gradle/
 android/local.properties
 android/key.properties
+android/oxbow.properties
+android/inlet.properties
 **/*.jks
 **/*.keystore
+/_preview/
