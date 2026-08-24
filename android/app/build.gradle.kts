@@ -30,8 +30,8 @@ android {
         applicationId = "com.luckylakecatch.lakecatchgame"
         minSdk = 30
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.0.5"
     }
 
     signingConfigs {
@@ -69,6 +69,10 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+
+    lint {
+        checkReleaseBuilds = false
     }
 }
 

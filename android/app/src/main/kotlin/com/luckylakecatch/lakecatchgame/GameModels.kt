@@ -54,6 +54,13 @@ data class ExpeditionLoot(
     val objectiveDone: Boolean,
 )
 
+data class DailyReward(
+    val day: Int,
+    val coins: Int,
+    val pearls: Int = 0,
+    val materials: Int = 0,
+)
+
 object GameData {
     val fish = listOf(
         Fish("bluegill", "Bluegill", R.drawable.fish_common_1, Rarity.COMMON, 12, 1, 1),
@@ -154,5 +161,15 @@ object GameData {
         "Bring home a treasure chest",
         "Collect 3 salvage pieces",
         "Land a rare fish",
+    )
+
+    val dailyRewards = listOf(
+        DailyReward(1, coins = 60),
+        DailyReward(2, coins = 90),
+        DailyReward(3, coins = 130, materials = 2),
+        DailyReward(4, coins = 170, pearls = 1),
+        DailyReward(5, coins = 230, materials = 3),
+        DailyReward(6, coins = 300, pearls = 1, materials = 2),
+        DailyReward(7, coins = 450, pearls = 2, materials = 4),
     )
 }
